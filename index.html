@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexLoad — تحميل الفيديوهات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #050508;
+  --bg2:      #0d0d14;
+  --bg3:      #12121c;
+  --border:   rgba(99,102,241,.18);
+  --accent:   #6366f1;
+  --accent2:  #a855f7;
+  --accent3:  #06b6d4;
+  --text:     #e2e8f0;
+  --muted:    #64748b;
+  --success:  #10b981;
+  --error:    #ef4444;
+  --glow:     0 0 40px rgba(99,102,241,.25);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Tajawal',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* ── NOISE TEXTURE ── */
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:0;opacity:.4;
+}
+
+/* ── GRID BG ── */
+body::after{
+  content:'';position:fixed;inset:0;
+  background-image:
+    linear-gradient(rgba(99,102,241,.04) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(99,102,241,.04) 1px,transparent 1px);
+  background-size:60px 60px;
+  pointer-events:none;z-index:0;
+}
+
+/* ── ORBS ── */
+.orb{
+  position:fixed;border-radius:50%;filter:blur(120px);
+  pointer-events:none;z-index:0;animation:orbFloat 8s ease-in-out infinite;
+}
+.orb1{width:500px;height:500px;background:rgba(99,102,241,.12);top:-200px;right:-100px;animation-delay:0s}
+.orb2{width:400px;height:400px;background:rgba(168,85,247,.1);bottom:-150px;left:-100px;animation-delay:-3s}
+.orb3{width:300px;height:300px;background:rgba(6,182,212,.08);top:50%;left:50%;transform:translate(-50%,-50%);animation-delay:-6s}
+@keyframes orbFloat{
+  0%,100%{transform:translate(0,0) scale(1)}
+  33%{transform:translate(30px,-20px) scale(1.05)}
+  66%{transform:translate(-20px,30px) scale(.95)}
+}
+
+/* ── LAYOUT ── */
+.wrap{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:0 20px}
+
+/* ── NAV ── */
+nav{
+  position:sticky;top:0;z-index:100;
+  background:rgba(5,5,8,.8);backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  padding:16px 0;
+}
+.nav-inner{
+  max-width:900px;margin:0 auto;padding:0 20px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.logo{
+  font-family:'Space Mono',monospace;
+  font-size:1.4rem;font-weight:700;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  letter-spacing:-1px;
+}
+.logo span{color:var(--accent3);-webkit-text-fill-color:var(--accent3)}
+.nav-links{display:flex;gap:24px;align-items:center}
+.nav-links a{
+  color:var(--muted);text-decoration:none;font-size:.9rem;
+  transition:color .2s;font-weight:500;
+}
+.nav-links a:hover{color:var(--text)}
+
+/* ── HERO ── */
+.hero{padding:100px 0 60px;text-align:center}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(99,102,241,.1);border:1px solid rgba(99,102,241,.3);
+  border-radius:100px;padding:6px 16px;font-size:.8rem;
+  color:var(--accent);margin-bottom:32px;
+  animation:fadeDown .6s ease both;
+}
+.hero-badge::before{
+  content:'';width:6px;height:6px;border-radius:50%;
+  background:var(--accent);animation:pulse 2s infinite;
+}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.5)}}
+
+.hero h1{
+  font-size:clamp(2.5rem,7vw,5rem);font-weight:900;
+  line-height:1.1;margin-bottom:20px;
+  animation:fadeDown .6s .1s ease both;
+}
+.hero h1 .grad{
+  background:linear-gradient(135deg,#fff 0%,var(--accent) 40%,var(--accent2) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.hero p{
+  font-size:1.1rem;color:var(--muted);max-width:500px;
+  margin:0 auto 48px;line-height:1.7;
+  animation:fadeDown .6s .2s ease both;
+}
+
+@keyframes fadeDown{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeUp  {from{opacity:0;transform:translateY( 20px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── SEARCH BOX ── */
+.search-wrap{
+  animation:fadeUp .6s .3s ease both;
+  max-width:680px;margin:0 auto;
+}
+.search-box{
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:16px;padding:6px 6px 6px 20px;
+  display:flex;gap:8px;align-items:center;
+  transition:border-color .3s,box-shadow .3s;
+}
+.search-box:focus-within{
+  border-color:var(--accent);
+  box-shadow:var(--glow);
+}
+.search-box input{
+  flex:1;background:none;border:none;outline:none;
+  color:var(--text);font-size:1rem;font-family:'Tajawal',sans-serif;
+  padding:10px 0;direction:ltr;
+}
+.search-box input::placeholder{color:var(--muted)}
+.search-box .mode-btns{display:flex;gap:4px}
+.mode-btn{
+  padding:10px 18px;border-radius:10px;border:none;cursor:pointer;
+  font-family:'Tajawal',sans-serif;font-size:.9rem;font-weight:600;
+  transition:all .2s;
+}
+.mode-btn.video{background:var(--accent);color:#fff}
+.mode-btn.audio{background:rgba(168,85,247,.15);color:var(--accent2);border:1px solid rgba(168,85,247,.3)}
+.mode-btn:hover{transform:translateY(-1px);filter:brightness(1.1)}
+.mode-btn:active{transform:translateY(0)}
+
+/* ── PLATFORMS ── */
+.platforms{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:10px;
+  margin-top:24px;animation:fadeUp .6s .4s ease both;
+}
+.platform{
+  background:rgba(255,255,255,.04);border:1px solid var(--border);
+  border-radius:8px;padding:5px 14px;font-size:.8rem;color:var(--muted);
+  transition:all .2s;cursor:default;
+}
+.platform:hover{color:var(--text);border-color:rgba(99,102,241,.4);background:rgba(99,102,241,.06)}
+
+/* ── RESULT CARD ── */
+.result-card{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:20px;padding:24px;margin-top:32px;
+  display:none;animation:fadeUp .4s ease both;
+}
+.result-card.show{display:flex;gap:20px;flex-wrap:wrap}
+.result-thumb{
+  width:160px;height:100px;object-fit:cover;
+  border-radius:10px;flex-shrink:0;background:var(--bg3);
+}
+.result-info{flex:1;min-width:200px}
+.result-title{font-weight:700;font-size:1rem;margin-bottom:6px;line-height:1.4}
+.result-meta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.result-meta span{
+  font-size:.8rem;color:var(--muted);
+  background:rgba(255,255,255,.04);border-radius:6px;padding:3px 10px;
+}
+.dl-btns{display:flex;gap:8px;flex-wrap:wrap}
+.dl-btn{
+  padding:10px 22px;border-radius:10px;border:none;cursor:pointer;
+  font-family:'Tajawal',sans-serif;font-weight:700;font-size:.9rem;
+  transition:all .2s;display:flex;align-items:center;gap:8px;
+}
+.dl-btn.video{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 4px 20px rgba(99,102,241,.3)}
+.dl-btn.audio{background:rgba(6,182,212,.1);color:var(--accent3);border:1px solid rgba(6,182,212,.3)}
+.dl-btn:hover{transform:translateY(-2px);filter:brightness(1.1)}
+.dl-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+/* ── PROGRESS ── */
+.progress-wrap{display:none;margin-top:20px}
+.progress-wrap.show{display:block}
+.progress-label{
+  display:flex;justify-content:space-between;
+  font-size:.85rem;color:var(--muted);margin-bottom:8px;
+}
+.progress-bar{
+  height:6px;background:rgba(255,255,255,.07);border-radius:100px;overflow:hidden;
+}
+.progress-fill{
+  height:100%;border-radius:100px;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  width:0%;transition:width .3s ease;
+  position:relative;overflow:hidden;
+}
+.progress-fill::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);
+  animation:shimmer 1.5s infinite;
+}
+@keyframes shimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+
+.status-msg{
+  margin-top:12px;font-size:.9rem;text-align:center;
+  color:var(--muted);min-height:22px;
+}
+.status-msg.error{color:var(--error)}
+.status-msg.success{color:var(--success)}
+
+/* ── FEATURES ── */
+.features{padding:80px 0}
+.section-title{
+  text-align:center;font-size:1.8rem;font-weight:800;
+  margin-bottom:48px;
+}
+.section-title span{
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.features-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
+.feature-card{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:16px;padding:28px;
+  transition:all .3s;position:relative;overflow:hidden;
+}
+.feature-card::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(99,102,241,.06),transparent);
+  opacity:0;transition:opacity .3s;
+}
+.feature-card:hover{border-color:rgba(99,102,241,.4);transform:translateY(-4px);box-shadow:var(--glow)}
+.feature-card:hover::before{opacity:1}
+.feature-icon{font-size:2rem;margin-bottom:16px}
+.feature-card h3{font-size:1rem;font-weight:700;margin-bottom:8px}
+.feature-card p{font-size:.88rem;color:var(--muted);line-height:1.6}
+
+/* ── SITES SECTION ── */
+.sites{padding:60px 0}
+.sites-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.site-card{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:12px;padding:16px;text-align:center;
+  transition:all .25s;cursor:default;
+}
+.site-card:hover{border-color:rgba(99,102,241,.4);background:rgba(99,102,241,.06);transform:scale(1.03)}
+.site-card .ico{font-size:1.6rem;display:block;margin-bottom:8px}
+.site-card span{font-size:.8rem;color:var(--muted)}
+
+/* ── FOOTER ── */
+footer{
+  border-top:1px solid var(--border);padding:40px 0;
+  text-align:center;color:var(--muted);font-size:.88rem;
+}
+footer a{color:var(--accent);text-decoration:none}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(100px);
+  background:var(--bg2);border:1px solid var(--border);border-radius:12px;
+  padding:14px 24px;font-size:.9rem;z-index:999;
+  transition:transform .3s ease;box-shadow:0 20px 60px rgba(0,0,0,.5);
+  display:flex;align-items:center;gap:10px;min-width:260px;justify-content:center;
+}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.success{border-color:rgba(16,185,129,.4);color:var(--success)}
+.toast.error  {border-color:rgba(239,68,68,.4);color:var(--error)}
+
+/* ── TG POPUP ── */
+.overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.7);
+  backdrop-filter:blur(8px);z-index:200;
+  display:flex;align-items:center;justify-content:center;
+  padding:20px;
+}
+.overlay.hidden{display:none}
+.popup{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:24px;padding:40px;max-width:440px;width:100%;
+  text-align:center;animation:popIn .4s cubic-bezier(.34,1.56,.64,1) both;
+}
+@keyframes popIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+.popup-icon{font-size:3.5rem;margin-bottom:16px}
+.popup h2{font-size:1.5rem;font-weight:800;margin-bottom:10px}
+.popup p{color:var(--muted);font-size:.95rem;line-height:1.6;margin-bottom:28px}
+.popup-btns{display:flex;flex-direction:column;gap:10px}
+.btn-join{
+  background:linear-gradient(135deg,#2563eb,#7c3aed);
+  color:#fff;border:none;border-radius:12px;padding:14px;
+  font-family:'Tajawal',sans-serif;font-size:1rem;font-weight:700;
+  cursor:pointer;text-decoration:none;display:block;transition:filter .2s;
+}
+.btn-join:hover{filter:brightness(1.1)}
+.btn-done{
+  background:rgba(255,255,255,.05);border:1px solid var(--border);
+  color:var(--muted);border-radius:12px;padding:12px;
+  font-family:'Tajawal',sans-serif;font-size:.9rem;cursor:pointer;transition:all .2s;
+}
+.btn-done:hover{color:var(--text);background:rgba(255,255,255,.08)}
+
+/* ── INBOX BANNER ── */
+.inbox-banner{
+  background:linear-gradient(135deg,rgba(99,102,241,.15),rgba(168,85,247,.1));
+  border:1px solid rgba(99,102,241,.3);border-radius:16px;
+  padding:20px 24px;margin-bottom:24px;position:relative;z-index:1;
+}
+.inbox-banner h4{font-weight:700;margin-bottom:6px;font-size:1rem}
+.inbox-banner p{color:var(--muted);font-size:.9rem;line-height:1.5}
+.inbox-banner a{color:var(--accent);word-break:break-all}
+.inbox-banner .close-btn{
+  position:absolute;top:12px;left:12px;
+  background:rgba(255,255,255,.07);border:none;color:var(--muted);
+  width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:.9rem;
+  display:flex;align-items:center;justify-content:center;transition:all .2s;
+}
+.inbox-banner .close-btn:hover{background:rgba(239,68,68,.2);color:var(--error)}
+
+@media(max-width:600px){
+  .hero{padding:60px 0 40px}
+  .result-card.show{flex-direction:column}
+  .result-thumb{width:100%;height:180px}
+  .nav-links{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- Orbs -->
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+
+<!-- Telegram Popup -->
+{% if show_tg_popup %}
+<div class="overlay" id="tgOverlay">
+  <div class="popup">
+    <div class="popup-icon">📢</div>
+    <h2>انضم إلى قناتنا</h2>
+    <p>انضم إلى قناة تيليجرام الخاصة بنا للحصول على آخر الأخبار والتحديثات وروابط مميزة حصرية!</p>
+    <div class="popup-btns">
+      <a href="{{ telegram_channel }}" target="_blank" class="btn-join" onclick="markJoined()">
+        📲  انضم إلى القناة الآن
+      </a>
+      <button class="btn-done" onclick="dismissPopup()">لقد انضممت بالفعل ✅</button>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Nav -->
+<nav>
+  <div class="nav-inner">
+    <div class="logo">Nex<span>Load</span></div>
+    <div class="nav-links">
+      <a href="#downloader">تحميل</a>
+      <a href="#features">المميزات</a>
+      <a href="#sites">المواقع</a>
+      <a href="{{ telegram_channel }}" target="_blank">قناتنا</a>
+    </div>
+  </div>
+</nav>
+
+<!-- Inbox / Broadcast banners -->
+{% if broadcasts or inbox %}
+<div class="wrap" style="padding-top:24px">
+  {% for msg in broadcasts %}
+  <div class="inbox-banner" id="msg-{{ msg.id }}">
+    <button class="close-btn" onclick="dismissMsg('{{ msg.id }}',this)">✕</button>
+    <h4>📢 رسالة من الإدارة</h4>
+    <p>{{ msg.text }}</p>
+    {% if msg.link %}<p style="margin-top:8px"><a href="{{ msg.link }}" target="_blank">{{ msg.link }}</a></p>{% endif %}
+  </div>
+  {% endfor %}
+  {% for msg in inbox %}
+  <div class="inbox-banner" id="msg-{{ msg.id }}">
+    <button class="close-btn" onclick="dismissMsg('{{ msg.id }}',this)">✕</button>
+    <h4>💌 رسالة خاصة</h4>
+    <p>{{ msg.text }}</p>
+    {% if msg.link %}<p style="margin-top:8px"><a href="{{ msg.link }}" target="_blank">{{ msg.link }}</a></p>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- Hero -->
+<section class="hero" id="downloader">
+  <div class="wrap">
+    <div class="hero-badge">⚡ يدعم أكثر من 1000 موقع</div>
+    <h1><span class="grad">حمّل أي فيديو</span><br>في ثوانٍ معدودة</h1>
+    <p>أسرع وأقوى أداة تحميل — فيديو بأعلى جودة أو صوت MP3 عالي الدقة</p>
+
+    <!-- Search -->
+    <div class="search-wrap">
+      <div class="search-box">
+        <input type="url" id="urlInput" placeholder="https://youtube.com/watch?v=..." autocomplete="off" dir="ltr">
+        <div class="mode-btns">
+          <button class="mode-btn video" id="btnVideo" onclick="setMode('video')">🎬 فيديو</button>
+          <button class="mode-btn audio" id="btnAudio" onclick="setMode('audio')">🎵 MP3</button>
+        </div>
+      </div>
+
+      <!-- Result card -->
+      <div class="result-card" id="resultCard">
+        <img class="result-thumb" id="resultThumb" src="" alt="">
+        <div class="result-info">
+          <div class="result-title" id="resultTitle"></div>
+          <div class="result-meta">
+            <span id="resultPlatform"></span>
+            <span id="resultDuration"></span>
+            <span id="resultUploader"></span>
+          </div>
+          <div class="dl-btns">
+            <button class="dl-btn video" id="dlVideoBtn" onclick="startDownload('video')">
+              🎬 تحميل فيديو
+            </button>
+            <button class="dl-btn audio" id="dlAudioBtn" onclick="startDownload('audio')">
+              🎵 تحميل MP3
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress -->
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-label">
+          <span id="progressText">جاري التحميل...</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="status-msg" id="statusMsg"></div>
+      </div>
+    </div>
+
+    <!-- Platforms -->
+    <div class="platforms">
+      <div class="platform">📺 YouTube</div>
+      <div class="platform">🎵 TikTok</div>
+      <div class="platform">📸 Instagram</div>
+      <div class="platform">🐦 Twitter/X</div>
+      <div class="platform">👥 Facebook</div>
+      <div class="platform">🎬 Dailymotion</div>
+      <div class="platform">📹 Vimeo</div>
+      <div class="platform">🎮 Twitch</div>
+      <div class="platform">+ 1000 موقع</div>
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section class="features" id="features">
+  <div class="wrap">
+    <h2 class="section-title">لماذا <span>NexLoad</span>؟</h2>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">⚡</div>
+        <h3>سرعة فائقة</h3>
+        <p>تحميل متوازي بأقصى سرعة ممكنة لاتصالك</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🎯</div>
+        <h3>أعلى جودة</h3>
+        <p>يختار تلقائياً أفضل جودة متاحة للفيديو أو الصوت</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔒</div>
+        <h3>آمن تماماً</h3>
+        <p>ملفاتك تُحذف فور تحميلها — لا نحتفظ بأي شيء</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🌐</div>
+        <h3>+1000 موقع</h3>
+        <p>يدعم كل المنصات الكبرى وآلاف المواقع الأخرى</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🎵</div>
+        <h3>MP3 عالي الجودة</h3>
+        <p>استخراج الصوت بجودة 192kbps نقية</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📱</div>
+        <h3>يعمل على كل جهاز</h3>
+        <p>موبايل، تابلت، كمبيوتر — بدون تطبيق</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Sites -->
+<section class="sites" id="sites">
+  <div class="wrap">
+    <h2 class="section-title">المواقع <span>المدعومة</span></h2>
+    <div class="sites-grid">
+      <div class="site-card"><span class="ico">📺</span><span>YouTube</span></div>
+      <div class="site-card"><span class="ico">🎵</span><span>TikTok</span></div>
+      <div class="site-card"><span class="ico">📸</span><span>Instagram</span></div>
+      <div class="site-card"><span class="ico">🐦</span><span>Twitter/X</span></div>
+      <div class="site-card"><span class="ico">👥</span><span>Facebook</span></div>
+      <div class="site-card"><span class="ico">🎬</span><span>Dailymotion</span></div>
+      <div class="site-card"><span class="ico">📹</span><span>Vimeo</span></div>
+      <div class="site-card"><span class="ico">🎮</span><span>Twitch</span></div>
+      <div class="site-card"><span class="ico">🎧</span><span>SoundCloud</span></div>
+      <div class="site-card"><span class="ico">🔴</span><span>Reddit</span></div>
+      <div class="site-card"><span class="ico">🎞️</span><span>Bilibili</span></div>
+      <div class="site-card"><span class="ico">➕</span><span>1000+ أخرى</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <div class="wrap">
+    <div class="logo" style="margin-bottom:12px">Nex<span style="color:var(--accent3)">Load</span></div>
+    <p>© 2025 NexLoad · تطوير <a href="https://t.me/S_T_R_K_O">@S_T_R_K_O</a></p>
+  </div>
+</footer>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+let currentMode = 'video';
+let currentInfo = null;
+let downloading = false;
+
+function setMode(m){
+  currentMode = m;
+  document.getElementById('btnVideo').className = 'mode-btn ' + (m==='video'?'video':'audio');
+  document.getElementById('btnAudio').className = 'mode-btn ' + (m==='audio'?'audio':'video');
+  // swap active styles
+  if(m==='video'){
+    document.getElementById('btnVideo').style.background='var(--accent)';
+    document.getElementById('btnVideo').style.color='#fff';
+    document.getElementById('btnAudio').style.background='rgba(168,85,247,.15)';
+    document.getElementById('btnAudio').style.color='var(--accent2)';
+  } else {
+    document.getElementById('btnAudio').style.background='var(--accent2)';
+    document.getElementById('btnAudio').style.color='#fff';
+    document.getElementById('btnVideo').style.background='rgba(99,102,241,.15)';
+    document.getElementById('btnVideo').style.color='var(--accent)';
+  }
+}
+
+// Auto-fetch info on paste/input
+let fetchTimer;
+document.getElementById('urlInput').addEventListener('input', function(){
+  clearTimeout(fetchTimer);
+  const v = this.value.trim();
+  if(!v.startsWith('http')){ hideResult(); return; }
+  fetchTimer = setTimeout(()=>fetchInfo(v), 600);
+});
+
+async function fetchInfo(url){
+  setStatus('جاري التعرف على الرابط...','');
+  showProgress(true);
+  setProgress(20,'');
+  try{
+    const r = await fetch('/api/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});
+    const d = await r.json();
+    if(d.error){ setStatus(d.error,'error'); hideResult(); hideProgress(); return; }
+    currentInfo = d;
+    showResult(d);
+    hideProgress();
+    setStatus('','');
+  }catch(e){
+    setStatus('تعذّر الاتصال بالخادم','error');
+    hideProgress();
+  }
+}
+
+function showResult(d){
+  const card = document.getElementById('resultCard');
+  document.getElementById('resultThumb').src = d.thumbnail || '';
+  document.getElementById('resultTitle').textContent = d.title || 'بدون عنوان';
+  document.getElementById('resultPlatform').textContent = d.platform || '';
+  document.getElementById('resultDuration').textContent = d.duration ? formatDur(d.duration) : '';
+  document.getElementById('resultUploader').textContent = d.uploader || '';
+  card.classList.add('show');
+}
+function hideResult(){ document.getElementById('resultCard').classList.remove('show') }
+
+function formatDur(s){
+  const m=Math.floor(s/60), ss=s%60, h=Math.floor(m/60);
+  if(h) return `${h}:${String(m%60).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
+  return `${m}:${String(ss).padStart(2,'0')}`;
+}
+
+async function startDownload(mode){
+  if(downloading) return;
+  const url = document.getElementById('urlInput').value.trim();
+  if(!url){ showToast('أدخل الرابط أولاً','error'); return; }
+
+  downloading = true;
+  disableBtns(true);
+  showProgress(true);
+  animateProgress();
+  setStatus('جاري التحميل...','');
+
+  try{
+    const r = await fetch('/api/download',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({url, mode})
+    });
+    const d = await r.json();
+    if(d.error){ setStatus(d.error,'error'); stopProgress(); downloading=false; disableBtns(false); return; }
+
+    setProgress(95,'جاري الرفع...');
+    setStatus('جاري إرسال الملف...','');
+
+    // Trigger download
+    const a = document.createElement('a');
+    a.href = `/api/file/${d.uid}/${encodeURIComponent(d.filename)}`;
+    a.download = d.filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+
+    setProgress(100,'تم!');
+    setStatus('✅ تم التحميل بنجاح!','success');
+    showToast('تم التحميل بنجاح ✅','success');
+    setTimeout(()=>{ hideProgress(); downloading=false; disableBtns(false); }, 2500);
+  }catch(e){
+    setStatus('حدث خطأ في الاتصال','error');
+    stopProgress(); downloading=false; disableBtns(false);
+  }
+}
+
+let progInterval;
+function animateProgress(){
+  let p=0;
+  setProgress(5,'');
+  progInterval = setInterval(()=>{
+    p = Math.min(p + Math.random()*4, 88);
+    setProgress(Math.round(p),'جاري التحميل...');
+  }, 800);
+}
+function stopProgress(){ clearInterval(progInterval); }
+function setProgress(pct, label){
+  document.getElementById('progressFill').style.width = pct+'%';
+  document.getElementById('progressPct').textContent = pct+'%';
+  if(label) document.getElementById('progressText').textContent = label;
+}
+function showProgress(v){ document.getElementById('progressWrap').classList.toggle('show',v) }
+function hideProgress(){ stopProgress(); document.getElementById('progressWrap').classList.remove('show') }
+function setStatus(msg,type){
+  const el = document.getElementById('statusMsg');
+  el.textContent = msg;
+  el.className = 'status-msg' + (type?' '+type:'');
+}
+function disableBtns(v){
+  document.getElementById('dlVideoBtn').disabled = v;
+  document.getElementById('dlAudioBtn').disabled = v;
+}
+
+// Toast
+function showToast(msg, type=''){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type?' '+type:'');
+  setTimeout(()=>t.className='toast', 3500);
+}
+
+// Inbox / Broadcast dismiss
+function dismissMsg(id, btn){
+  fetch('/api/mark-seen',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({msg_id:id})});
+  document.getElementById('msg-'+id).style.display='none';
+}
+
+// TG popup
+function markJoined(){
+  fetch('/api/join-tg',{method:'POST'});
+}
+function dismissPopup(){
+  fetch('/api/join-tg',{method:'POST'});
+  document.getElementById('tgOverlay').classList.add('hidden');
+}
+</script>
+</body>
+</html>

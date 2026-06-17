@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>NexLoad — تسجيل دخول</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family:'Tajawal',sans-serif;
+  background:#07070f;color:#e2e8f0;
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background-image:
+    linear-gradient(rgba(99,102,241,.04) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(99,102,241,.04) 1px,transparent 1px);
+  background-size:60px 60px;
+}
+.card{
+  background:#0f0f1a;border:1px solid rgba(99,102,241,.2);
+  border-radius:24px;padding:48px 40px;width:100%;max-width:400px;
+  box-shadow:0 0 80px rgba(99,102,241,.1);
+  animation:fadeIn .5s ease;
+}
+@keyframes fadeIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.logo{
+  font-family:'Space Mono',monospace;font-size:1.8rem;font-weight:700;
+  background:linear-gradient(135deg,#6366f1,#a855f7);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  text-align:center;margin-bottom:6px;
+}
+.subtitle{text-align:center;color:#64748b;font-size:.88rem;margin-bottom:36px}
+label{display:block;font-size:.82rem;color:#64748b;font-weight:600;margin-bottom:6px}
+input[type=password]{
+  width:100%;background:#161625;border:1px solid rgba(99,102,241,.2);
+  border-radius:12px;padding:13px 16px;color:#e2e8f0;
+  font-family:'Tajawal',sans-serif;font-size:1rem;outline:none;
+  transition:border-color .2s,box-shadow .2s;direction:ltr;
+}
+input[type=password]:focus{border-color:#6366f1;box-shadow:0 0 20px rgba(99,102,241,.15)}
+.btn{
+  width:100%;margin-top:20px;
+  background:linear-gradient(135deg,#6366f1,#a855f7);
+  color:#fff;border:none;border-radius:12px;padding:14px;
+  font-family:'Tajawal',sans-serif;font-size:1rem;font-weight:700;
+  cursor:pointer;transition:filter .2s,transform .2s;
+}
+.btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.error{
+  background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);
+  border-radius:10px;padding:10px 14px;
+  color:#ef4444;font-size:.88rem;margin-bottom:16px;text-align:center;
+}
+.lock{text-align:center;font-size:2.5rem;margin-bottom:12px}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="lock">🔐</div>
+  <div class="logo">NexLoad</div>
+  <div class="subtitle">لوحة تحكم المشرف — دخول محمي</div>
+  {% if error %}
+  <div class="error">⚠️ {{ error }}</div>
+  {% endif %}
+  <form method="POST">
+    <label>كلمة المرور</label>
+    <input type="password" name="password" placeholder="••••••••••" autofocus autocomplete="off">
+    <button type="submit" class="btn">دخول ←</button>
+  </form>
+</div>
+</body>
+</html>
